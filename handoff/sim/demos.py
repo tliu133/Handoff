@@ -23,14 +23,16 @@ def record_robot_demos(
     images: bool = False,
     env: SO101Env | None = None,
     keep_failures: bool = False,
+    zones: tuple[int, ...] | None = None,
 ) -> list[Episode]:
-    """``n`` successful demonstrations, cycling through the start zones."""
+    """``n`` successful demonstrations, cycling through the start zones (all four by default)."""
     env = env or SO101Env(task, render_images=images)
     expert = ScriptedExpert(env, np.random.default_rng(seed))
+    zones = zones or tuple(range(len(ZONES)))
     episodes: list[Episode] = []
     trial = 0
     while len(episodes) < n:
-        zone = trial % len(ZONES)
+        zone = zones[trial % len(zones)]
         obs, actions, info = rollout_expert(env, expert, seed=seed * 100_003 + trial, zone=zone)
         trial += 1
         if not info["success"] and not keep_failures:

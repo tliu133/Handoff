@@ -71,6 +71,7 @@ class Monitor:
         self.threshold = np.inf
         self.alpha: float | None = None
         self.n_calibration = 0
+        self.calibration_source = ""
         self._prev: Plan | None = None
         self._value: float | None = None
 
