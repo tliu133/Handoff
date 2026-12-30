@@ -182,7 +182,9 @@ def test_takeover_data_round_and_failure_predictor(trained):
     aggregate = Aggregate(base=episodes)
     new = aggregate.add_round(logs)
     assert new and all(ep.source == "takeover" and 0 < ep.mask.sum() < len(ep) for ep in new)
-    assert aggregate.takeover_s == pytest.approx(stats.labelled_s, abs=1e-3)
+    # takeovers the operator gave up on are not training data
+    kept_s = sum(sum(log.labelled) / log.fps for log in logs if not log.abandoned)
+    assert aggregate.takeover_s == pytest.approx(kept_s, abs=1e-3) and kept_s <= stats.labelled_s
     assert len(aggregate.episodes) == len(episodes) + len(new)
 
     control = equal_time_demos(episodes, aggregate.takeover_s)
