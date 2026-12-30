@@ -1,0 +1,12 @@
+# 3 x 3 grid for scripts/tracking_accuracy.py, robot base frame, metres.
+# z is the height of the pinch point when the fingertips rest on the table.
+points:
+  - [0.16, -0.10, 0.010]
+  - [0.16,  0.00, 0.010]
+  - [0.16,  0.10, 0.010]
+  - [0.22, -0.10, 0.010]
+  - [0.22,  0.00, 0.010]
+  - [0.22,  0.10, 0.010]
+  - [0.28, -0.10, 0.010]
+  - [0.28,  0.00, 0.010]
+  - [0.28,  0.10, 0.010]
