@@ -24,6 +24,8 @@ jobs:
       - run: pip install ruff==0.17.8
       - run: ruff check .
       - run: ruff format --check .
+      - name: README tables match results/
+        run: python scripts/update_readme.py --check
 
   unit-tests:
     runs-on: ubuntu-22.04

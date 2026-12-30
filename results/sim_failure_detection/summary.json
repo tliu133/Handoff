@@ -1,0 +1,161 @@
+{
+  "experiment": "sim_failure_detection",
+  "setting": "simulation (MuJoCo, CPU)",
+  "config": {
+    "task": "place_in_bowl",
+    "n_demos": 25,
+    "train_steps": 3000,
+    "calibration_runs": 60,
+    "seen_runs": 40,
+    "unseen_runs": 20,
+    "alpha": 0.05,
+    "seed": 0
+  },
+  "results": {
+    "calibration": {
+      "runs": 60,
+      "successful": 42,
+      "alpha": 0.05
+    },
+    "policy_success": {
+      "calibration": {
+        "n": 60,
+        "successes": 42,
+        "rate": 0.7,
+        "ci_low": 0.5749105303360957,
+        "ci_high": 0.801019897472731
+      },
+      "test_seen": {
+        "n": 40,
+        "successes": 28,
+        "rate": 0.7,
+        "ci_low": 0.545696893456796,
+        "ci_high": 0.8192532908430471
+      },
+      "test_unseen": {
+        "n": 20,
+        "successes": 5,
+        "rate": 0.25,
+        "ci_low": 0.11186005278940309,
+        "ci_high": 0.4687050099580636
+      }
+    },
+    "failures_by_stage": {
+      "grasp": 24,
+      "transport": 3
+    },
+    "detectors": [
+      {
+        "score": "spread",
+        "threshold": 2.7623955418450525,
+        "auroc": 0.4567901234567901,
+        "n_failed": 27,
+        "n_success": 33,
+        "detected": 5,
+        "detected_early": 0,
+        "false_alarm": 2,
+        "tpr": 0.18518518518518517,
+        "tpr_early": 0.0,
+        "fpr": 0.06060606060606061,
+        "lead_s": -7.306666666666667,
+        "fpr_seen_only": 0.03571428571428571
+      },
+      {
+        "score": "embed",
+        "threshold": 4.281504499438345,
+        "auroc": 0.9955106621773289,
+        "n_failed": 27,
+        "n_success": 33,
+        "detected": 26,
+        "detected_early": 13,
+        "false_alarm": 1,
+        "tpr": 0.9629629629629629,
+        "tpr_early": 0.48148148148148145,
+        "fpr": 0.030303030303030304,
+        "lead_s": 2.3474358974358975,
+        "fpr_seen_only": 0.03571428571428571
+      },
+      {
+        "score": "consistency",
+        "threshold": 4.193432708994946,
+        "auroc": 0.6172839506172839,
+        "n_failed": 27,
+        "n_success": 33,
+        "detected": 3,
+        "detected_early": 2,
+        "false_alarm": 3,
+        "tpr": 0.1111111111111111,
+        "tpr_early": 0.07407407407407407,
+        "fpr": 0.09090909090909091,
+        "lead_s": 5.6000000000000005,
+        "fpr_seen_only": 0.10714285714285714
+      },
+      {
+        "score": "spread+embed",
+        "threshold": 2.7629720553745227,
+        "auroc": 0.98989898989899,
+        "n_failed": 27,
+        "n_success": 33,
+        "detected": 26,
+        "detected_early": 10,
+        "false_alarm": 2,
+        "tpr": 0.9629629629629629,
+        "tpr_early": 0.37037037037037035,
+        "fpr": 0.06060606060606061,
+        "lead_s": 1.034615384615385,
+        "fpr_seen_only": 0.03571428571428571
+      },
+      {
+        "score": "spread+consistency",
+        "threshold": 2.685170666499515,
+        "auroc": 0.5342312008978676,
+        "n_failed": 27,
+        "n_success": 33,
+        "detected": 5,
+        "detected_early": 1,
+        "false_alarm": 2,
+        "tpr": 0.18518518518518517,
+        "tpr_early": 0.037037037037037035,
+        "fpr": 0.06060606060606061,
+        "lead_s": -4.066666666666666,
+        "fpr_seen_only": 0.07142857142857142
+      },
+      {
+        "score": "embed+consistency",
+        "threshold": 3.4246679306272725,
+        "auroc": 0.9708193041526375,
+        "n_failed": 27,
+        "n_success": 33,
+        "detected": 26,
+        "detected_early": 11,
+        "false_alarm": 2,
+        "tpr": 0.9629629629629629,
+        "tpr_early": 0.4074074074074074,
+        "fpr": 0.06060606060606061,
+        "lead_s": 0.8294871794871793,
+        "fpr_seen_only": 0.07142857142857142
+      },
+      {
+        "score": "combined",
+        "threshold": 2.335719095512483,
+        "auroc": 0.9696969696969697,
+        "n_failed": 27,
+        "n_success": 33,
+        "detected": 23,
+        "detected_early": 10,
+        "false_alarm": 2,
+        "tpr": 0.8518518518518519,
+        "tpr_early": 0.37037037037037035,
+        "fpr": 0.06060606060606061,
+        "lead_s": 1.547826086956522,
+        "fpr_seen_only": 0.07142857142857142
+      }
+    ]
+  },
+  "runtime_s": 581.8,
+  "versions": {
+    "python": "3.13.18",
+    "torch": "2.16.0+cpu",
+    "numpy": "2.6.0"
+  }
+}

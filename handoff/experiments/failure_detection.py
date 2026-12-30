@@ -47,7 +47,7 @@ class Config:
 
     @classmethod
     def smoke(cls) -> Config:
-        return cls(n_demos=8, train_steps=300, calibration_runs=8, seen_runs=4, unseen_runs=4, alpha=0.3)
+        return cls(n_demos=20, train_steps=1500, calibration_runs=10, seen_runs=4, unseen_runs=4, alpha=0.3)
 
 
 def run(cfg: Config, out: ResultDir, cache: Path) -> dict:
