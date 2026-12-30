@@ -39,6 +39,7 @@ class EpisodeLog:
     transitions: list[tuple[int, str, str]] = field(default_factory=list)
     success: bool | None = None
     timed_out_waiting: bool = False
+    abandoned: bool = False  # the person gave up during a takeover
     info: dict[str, Any] = field(default_factory=dict)
 
     def __len__(self) -> int:
@@ -113,6 +114,7 @@ class EpisodeLog:
             "requests": self.request_steps,
             "human_s": self.human_s,
             "timed_out_waiting": self.timed_out_waiting,
+            "abandoned": self.abandoned,
             "first_failure_step": self.first_failure_step(),
             "info": self.info,
             "plan_steps": self.plan_steps().tolist(),
@@ -225,6 +227,9 @@ def run_episode(
             break
         if sm.timed_out:
             log.timed_out_waiting = True
+            break
+        if getattr(operator, "abandoned", False):
+            log.abandoned = True
             break
     if log.success is None:
         log.success = False

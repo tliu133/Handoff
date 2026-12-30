@@ -107,3 +107,46 @@ def test_image_policy_runs(episode_factory):
     ep = episodes[0]
     action, plan = runner.act({"ee": ep.ee[0], "images": {"front": ep.images["front"][0]}})
     assert action.shape == (5,) and np.isfinite(plan.samples).all()
+
+
+def test_windows_inside_takeover_segments_do_not_learn_from_other_steps(episode_factory):
+    from handoff.policy.dataset import WindowDataset, labelled_windows
+
+    mask = np.zeros(60, dtype=bool)
+    mask[10:30] = True  # a takeover in the middle of an episode
+    mask[50:60] = True  # one that lasts until the end
+    starts, ends = labelled_windows(mask, min_labelled=8)
+    assert starts.tolist() == [*range(10, 23), *range(50, 60)]
+    assert set(ends[:13]) == {30} and set(ends[13:]) == {60}
+
+    ep = episode_factory(60)
+    ep.mask = mask
+    ep.action[30:50] = 99.0  # whatever happened after the hand-back must not become a target
+    data = WindowDataset([ep], n_obs=2, horizon=16)
+    assert len(data) == 23
+    first, last_mid, tail = data.weight[0], data.weight[12], data.weight[-1]
+    assert first.all()  # 16 labelled steps follow step 10
+    assert last_mid.tolist() == [1.0] * 8 + [0.0] * 8
+    assert tail.all()  # past the end of the episode the last action is repeated
+    assert (data.action[data.weight > 0] < 99).all()
+    assert WindowDataset([episode_factory(40)]).weight.all()
+
+
+def test_weighted_loss_ignores_switched_off_steps():
+    from handoff.policy.diffusion import Diffusion
+
+    diffusion = Diffusion()
+    x0 = torch.zeros(4, 16, 5)
+
+    def model(x, t):
+        out = torch.zeros_like(x)
+        out[:, 8:] = 1e3  # garbage in the second half of the chunk
+        return out
+
+    weight = torch.zeros(4, 16)
+    weight[:, :8] = 1.0
+    torch.manual_seed(0)
+    masked = diffusion.loss(model, x0, weight=weight)
+    torch.manual_seed(0)
+    full = diffusion.loss(model, x0)
+    assert masked < 5.0 < full

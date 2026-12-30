@@ -135,3 +135,25 @@ def test_rendering():
         img = obs["images"][cam]
         assert img.shape == (96, 96, 3) and img.std() > 5
     env.close()
+
+
+def test_scripted_operator_gives_up_on_an_unreachable_object():
+    from handoff.sim.operator import ScriptedOperator
+
+    env = SO101Env()
+    obs = env.reset(seed=0, zone=0, obj="cube", obj_xy=(0.60, 0.0))  # far outside the workspace
+    operator = ScriptedOperator(env, np.random.default_rng(0), blend_steps=0, give_up_steps=10)
+    operator.reset()
+    operator.begin(obs)
+    actions = []
+    for _ in range(400):
+        joints, action = operator.command(obs)
+        actions.append(action)
+        obs, _ = env.step(joints)
+        if operator.abandoned:
+            break
+    assert operator.abandoned
+    # every recorded action is a pose the arm can actually take
+    assert (
+        np.linalg.norm(np.stack(actions)[:, :2], axis=1).max() < 0.48
+    )  # the arm reaches about 0.46 m; the object is at 0.60

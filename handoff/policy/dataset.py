@@ -72,6 +72,26 @@ class Normalizer:
         return cls(np.array(d["lo"], dtype=np.float32), np.array(d["hi"], dtype=np.float32))
 
 
+def labelled_windows(mask: np.ndarray, min_labelled: int) -> tuple[np.ndarray, np.ndarray]:
+    """Window starts inside the labelled stretches of an episode, and the end of each one's stretch.
+
+    A start is used when at least ``min_labelled`` labelled steps follow it, or when its stretch
+    runs to the end of the episode.
+    """
+    mask = np.asarray(mask, dtype=bool)
+    n = len(mask)
+    edges = np.flatnonzero(np.diff(np.concatenate([[False], mask, [False]]).astype(np.int8)))
+    starts, ends = [], []
+    for a, b in zip(edges[::2], edges[1::2], strict=True):
+        last = b if b == n else b - min_labelled + 1
+        idx = np.arange(a, max(last, a))
+        starts.append(idx)
+        ends.append(np.full(len(idx), b))
+    if not starts:
+        return np.zeros(0, dtype=np.int64), np.zeros(0, dtype=np.int64)
+    return np.concatenate(starts), np.concatenate(ends)
+
+
 class WindowDataset:
     """All training windows of a list of episodes, held in memory."""
 
@@ -82,9 +102,10 @@ class WindowDataset:
         horizon: int = 16,
         use_env: bool = True,
         cameras: tuple[str, ...] = (),
+        min_labelled: int = 8,
     ):
         self.n_obs, self.horizon, self.use_env, self.cameras = n_obs, horizon, use_env, tuple(cameras)
-        low, act, emb, ep_idx, frame_idx = [], [], [], [], []
+        low, act, wgt, emb, ep_idx, frame_idx = [], [], [], [], [], []
         self._images: list[dict[str, np.ndarray]] = []
         for i, ep in enumerate(episodes):
             if use_env and ep.env is None:
@@ -94,9 +115,14 @@ class WindowDataset:
                     raise ValueError(f"episode {i} has no images for camera {cam!r}")
             feats = lowdim_features(ep.ee, ep.env if use_env else None)
             n = len(ep)
-            starts = np.flatnonzero(ep.mask)
+            starts, ends = labelled_windows(ep.mask, min_labelled)
             obs_ids = np.clip(starts[:, None] + np.arange(-n_obs + 1, 1)[None], 0, n - 1)
-            act_ids = np.clip(starts[:, None] + np.arange(horizon)[None], 0, n - 1)
+            act_ids = starts[:, None] + np.arange(horizon)[None]
+            # Steps past the end of the episode repeat the last action (the task is over there).
+            # Steps past the end of a labelled stretch inside an episode are someone else's
+            # actions and get no loss.
+            wgt.append(((act_ids < ends[:, None]) | (ends[:, None] == n)).astype(np.float32))
+            act_ids = np.clip(act_ids, 0, n - 1)
             low.append(feats[obs_ids])
             act.append(ep.action[act_ids])
             emb.append(np.full(len(starts), EMBODIMENTS.index(ep.embodiment)))
@@ -107,6 +133,7 @@ class WindowDataset:
             raise ValueError("no episodes")
         self.low = np.concatenate(low).astype(np.float32)
         self.action = np.concatenate(act).astype(np.float32)
+        self.weight = np.concatenate(wgt)
         self.embodiment = np.concatenate(emb).astype(np.int64)
         self._ep_idx = np.concatenate(ep_idx)
         self._frame_idx = np.concatenate(frame_idx)
@@ -128,6 +155,7 @@ class WindowDataset:
         b = {
             "low": torch.from_numpy(self.low[idx]),
             "action": torch.from_numpy(self.action[idx]),
+            "weight": torch.from_numpy(self.weight[idx]),
             "embodiment": torch.from_numpy(self.embodiment[idx]),
         }
         for cam, frames in self.images(idx).items():

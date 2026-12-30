@@ -31,6 +31,7 @@ class ScriptedOperator:
         dismiss_false_alarms: bool = False,
         min_steps: int = 20,
         blend_steps: int = 30,
+        give_up_steps: int = 15,
     ):
         if handback not in ("recover", "finish"):
             raise ValueError(handback)
@@ -43,6 +44,7 @@ class ScriptedOperator:
         self.dismiss_false_alarms = dismiss_false_alarms
         self.min_steps = min_steps
         self.blend_steps = blend_steps
+        self.give_up_steps = give_up_steps
         self.reset()
 
     def reset(self) -> None:
@@ -53,6 +55,8 @@ class ScriptedOperator:
         self._dismiss = False
         self._needed_grasp = False
         self._intervened_for: set[str] = set()
+        self._unreachable = 0
+        self.abandoned = False  # gave up on the episode (the object ended up where the arm cannot go)
 
     def _something_wrong(self) -> str | None:
         for _, name in self.env.info(False, False)["events"]:
@@ -111,5 +115,13 @@ class ScriptedOperator:
             self.expert.reset()
             self._started = True
         action = self.expert.act()
-        joints, _ = self.env.controller.to_joints(action)
-        return joints, action
+        joints, ok = self.env.controller.to_joints(action)
+        if ok:
+            self._unreachable = 0
+            return joints, action
+        # A leader arm cannot ask for a pose outside the workspace: what gets recorded is the pose
+        # the arm was actually driven towards. A person also stops trying after a moment.
+        self._unreachable += 1
+        if self._unreachable >= self.give_up_steps:
+            self.abandoned = True
+        return joints, self.env.controller.ee_state(joints).astype(np.float32)

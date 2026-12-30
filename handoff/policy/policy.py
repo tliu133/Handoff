@@ -73,7 +73,8 @@ class DiffusionPolicy:
         images = {cam: batch[f"image.{cam}"].to(self.device) for cam in self.cfg.cameras}
         cond = self.net.encode(low, emb, images)
         x0 = self.act_norm.encode(batch["action"].to(self.device))
-        return self.diffusion.loss(self.net, x0, cond=cond, embodiment=emb)
+        weight = batch["weight"].to(self.device) if "weight" in batch else None
+        return self.diffusion.loss(self.net, x0, weight=weight, cond=cond, embodiment=emb)
 
     # ------------------------------------------------------------------ inference
     @torch.no_grad()

@@ -27,7 +27,10 @@ class Robot(Protocol):
 
 
 class Operator(Protocol):
-    """The person (or a scripted stand-in) who can take over."""
+    """The person (or a scripted stand-in) who can take over.
+
+    An operator may also expose ``abandoned``; when it turns True the episode ends as a failure.
+    """
 
     def button(self, mode: str, obs: dict[str, Any]) -> bool:
         """True on the control step in which the takeover button was pressed."""

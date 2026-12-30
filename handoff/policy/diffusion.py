@@ -28,11 +28,15 @@ class Diffusion:
         a = self.alphas_cumprod.to(x0.device)[t].view(-1, *([1] * (x0.dim() - 1)))
         return a.sqrt() * x0 + (1 - a).sqrt() * noise
 
-    def loss(self, model: Callable, x0: torch.Tensor, **cond) -> torch.Tensor:
+    def loss(self, model: Callable, x0: torch.Tensor, weight: torch.Tensor | None = None, **cond) -> torch.Tensor:
+        """Noise-prediction loss. ``weight`` (B, H) switches individual steps of the chunk on or off."""
         t = torch.randint(0, self.n_train_steps, (x0.shape[0],), device=x0.device)
         noise = torch.randn_like(x0)
         pred = model(self.add_noise(x0, noise, t), t, **cond)
-        return torch.nn.functional.mse_loss(pred, noise)
+        if weight is None:
+            return torch.nn.functional.mse_loss(pred, noise)
+        err = ((pred - noise) ** 2).mean(dim=-1)
+        return (err * weight).sum() / weight.sum().clamp_min(1.0)
 
     @torch.no_grad()
     def sample(self, model: Callable, shape: tuple[int, ...], generator: torch.Generator | None = None, **cond):

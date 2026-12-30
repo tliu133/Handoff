@@ -42,11 +42,14 @@ def test_windows_follow_mask_and_pad(episode_factory):
     ep = episode_factory(n=20)
     ep.mask[:] = False
     ep.mask[[0, 19]] = True
-    data = WindowDataset([ep], n_obs=2, horizon=8)
+    data = WindowDataset([ep], n_obs=2, horizon=8, min_labelled=1)
     assert len(data) == 2
     assert data.low.shape == (2, 2, lowdim_size(True)) and data.action.shape == (2, 8, 5)
     assert np.allclose(data.low[0, 0], data.low[0, 1])  # first step: history padded with itself
     assert np.allclose(data.action[1], ep.action[19])  # last step: future padded with the last action
+    assert data.weight[0].tolist() == [1.0] + [0.0] * 7 and data.weight[1].all()
+    # a single labelled step in the middle of an episode is too short to learn a chunk from
+    assert len(WindowDataset([ep], n_obs=2, horizon=8)) == 1
 
 
 def test_lowdim_features_are_relative(episode_factory):
