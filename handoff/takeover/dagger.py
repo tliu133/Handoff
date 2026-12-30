@@ -19,8 +19,11 @@ from handoff.takeover.session import EpisodeLog
 
 
 def takeover_episodes(logs: list[EpisodeLog], min_steps: int = 5) -> list[Episode]:
-    """Training episodes from the logs in which a person was in control for at least ``min_steps``."""
-    return [log.to_episode("takeover") for log in logs if sum(log.labelled) >= min_steps]
+    """Training episodes from the logs in which a person was in control for at least ``min_steps``.
+
+    Episodes the person gave up on are left out: what they did before giving up did not work.
+    """
+    return [log.to_episode("takeover") for log in logs if sum(log.labelled) >= min_steps and not log.abandoned]
 
 
 @dataclass

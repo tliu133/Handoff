@@ -101,10 +101,20 @@ class ScriptedOperator:
             return self.handback == "recover" and self._needed_grasp and secured
         return False
 
+    def _object_in_reach(self) -> bool:
+        env = self.env
+        if env.held():
+            return True
+        target = env.object_pos() + np.array([0.0, 0.0, 0.02])
+        _, err = env.controller.kin.ik(target, env.controller.pitch, env.joint_pos_rad()[:5])
+        return err < 0.01
+
     def begin(self, obs: dict[str, Any]) -> None:
         self._steps = 0
         self._started = False
         self._needed_grasp = not self.env.held()
+        # a person looks first: if the object has left the workspace there is nothing to take over for
+        self.abandoned = not self._object_in_reach()
 
     def command(self, obs: dict[str, Any]) -> tuple[np.ndarray, np.ndarray]:
         self._steps += 1

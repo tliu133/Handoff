@@ -145,6 +145,8 @@ def test_scripted_operator_gives_up_on_an_unreachable_object():
     operator = ScriptedOperator(env, np.random.default_rng(0), blend_steps=0, give_up_steps=10)
     operator.reset()
     operator.begin(obs)
+    assert operator.abandoned  # seen at a glance: nothing to take over for
+    operator.abandoned = False  # ... and if the person tries anyway
     actions = []
     for _ in range(400):
         joints, action = operator.command(obs)
