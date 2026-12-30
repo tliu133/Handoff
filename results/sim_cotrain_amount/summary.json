@@ -1,0 +1,301 @@
+{
+  "experiment": "sim_cotrain_amount",
+  "setting": "simulation (MuJoCo, CPU)",
+  "config": {
+    "study": "amount",
+    "robot_demos": [
+      10,
+      25,
+      50
+    ],
+    "human_clips": 200,
+    "tracking_clips": 100,
+    "train_steps": 4000,
+    "human_ratio": 0.5,
+    "eval_per_group": 20,
+    "seeds": [
+      0
+    ]
+  },
+  "results": {
+    "arms": [
+      {
+        "arm": "robot10",
+        "label": "10 robot demos",
+        "robot_demos": 10,
+        "human_clips": 0,
+        "failures_by_stage": {
+          "grasp": 9,
+          "transport": 12
+        },
+        "success": {
+          "n": 40,
+          "successes": 19,
+          "rate": 0.475,
+          "ci_low": 0.32935229550181694,
+          "ci_high": 0.6250289314607027
+        },
+        "success_robot_zones": {
+          "n": 20,
+          "successes": 9,
+          "rate": 0.45,
+          "ci_low": 0.25819502085709295,
+          "ci_high": 0.6579179916924003
+        },
+        "success_new_zones": {
+          "n": 20,
+          "successes": 10,
+          "rate": 0.5,
+          "ci_low": 0.2992949144298199,
+          "ci_high": 0.7007050855701801
+        }
+      },
+      {
+        "arm": "robot10_video",
+        "label": "10 robot demos + 200 hand clips",
+        "robot_demos": 10,
+        "human_clips": 200,
+        "failures_by_stage": {
+          "transport": 7,
+          "release": 5,
+          "grasp": 13
+        },
+        "success": {
+          "n": 40,
+          "successes": 15,
+          "rate": 0.375,
+          "ci_low": 0.2422277353579172,
+          "ci_high": 0.529678399454681
+        },
+        "success_robot_zones": {
+          "n": 20,
+          "successes": 9,
+          "rate": 0.45,
+          "ci_low": 0.25819502085709295,
+          "ci_high": 0.6579179916924003
+        },
+        "success_new_zones": {
+          "n": 20,
+          "successes": 6,
+          "rate": 0.3,
+          "ci_low": 0.14547527396899385,
+          "ci_high": 0.5189767762289793
+        }
+      },
+      {
+        "arm": "robot25",
+        "label": "25 robot demos",
+        "robot_demos": 25,
+        "human_clips": 0,
+        "failures_by_stage": {
+          "grasp": 9,
+          "transport": 7,
+          "release": 2
+        },
+        "success": {
+          "n": 40,
+          "successes": 22,
+          "rate": 0.55,
+          "ci_low": 0.39828829888440775,
+          "ci_high": 0.6929492471905531
+        },
+        "success_robot_zones": {
+          "n": 20,
+          "successes": 11,
+          "rate": 0.55,
+          "ci_low": 0.3420820083075997,
+          "ci_high": 0.7418049791429071
+        },
+        "success_new_zones": {
+          "n": 20,
+          "successes": 11,
+          "rate": 0.55,
+          "ci_low": 0.3420820083075997,
+          "ci_high": 0.7418049791429071
+        }
+      },
+      {
+        "arm": "robot25_video",
+        "label": "25 robot demos + 200 hand clips",
+        "robot_demos": 25,
+        "human_clips": 200,
+        "failures_by_stage": {
+          "transport": 7,
+          "release": 1,
+          "grasp": 8
+        },
+        "success": {
+          "n": 40,
+          "successes": 24,
+          "rate": 0.6,
+          "ci_low": 0.445956198273935,
+          "ci_high": 0.7365188938759863
+        },
+        "success_robot_zones": {
+          "n": 20,
+          "successes": 11,
+          "rate": 0.55,
+          "ci_low": 0.3420820083075997,
+          "ci_high": 0.7418049791429071
+        },
+        "success_new_zones": {
+          "n": 20,
+          "successes": 13,
+          "rate": 0.65,
+          "ci_low": 0.43285051021946463,
+          "ci_high": 0.8188104521320554
+        }
+      },
+      {
+        "arm": "robot50",
+        "label": "50 robot demos",
+        "robot_demos": 50,
+        "human_clips": 0,
+        "failures_by_stage": {
+          "grasp": 6,
+          "transport": 5
+        },
+        "success": {
+          "n": 40,
+          "successes": 29,
+          "rate": 0.725,
+          "ci_low": 0.5716474916687543,
+          "ci_high": 0.8389214656685692
+        },
+        "success_robot_zones": {
+          "n": 20,
+          "successes": 14,
+          "rate": 0.7,
+          "ci_low": 0.4810232237710206,
+          "ci_high": 0.854524726031006
+        },
+        "success_new_zones": {
+          "n": 20,
+          "successes": 15,
+          "rate": 0.75,
+          "ci_low": 0.5312949900419365,
+          "ci_high": 0.888139947210597
+        }
+      },
+      {
+        "arm": "robot50_video",
+        "label": "50 robot demos + 200 hand clips",
+        "robot_demos": 50,
+        "human_clips": 200,
+        "failures_by_stage": {
+          "grasp": 6,
+          "transport": 3,
+          "release": 1
+        },
+        "success": {
+          "n": 40,
+          "successes": 30,
+          "rate": 0.75,
+          "ci_low": 0.598057409330299,
+          "ci_high": 0.8581303210445048
+        },
+        "success_robot_zones": {
+          "n": 20,
+          "successes": 14,
+          "rate": 0.7,
+          "ci_low": 0.4810232237710206,
+          "ci_high": 0.854524726031006
+        },
+        "success_new_zones": {
+          "n": 20,
+          "successes": 16,
+          "rate": 0.8,
+          "ci_low": 0.5839782779742401,
+          "ci_high": 0.9193436467288
+        }
+      },
+      {
+        "arm": "robot10_video_shared",
+        "label": "10 robot demos + 200 hand clips, no embodiment-specific layers",
+        "robot_demos": 10,
+        "human_clips": 200,
+        "failures_by_stage": {
+          "transport": 11,
+          "grasp": 14,
+          "release": 1
+        },
+        "success": {
+          "n": 40,
+          "successes": 14,
+          "rate": 0.35,
+          "ci_low": 0.2213433317104915,
+          "ci_high": 0.5049440300646263
+        },
+        "success_robot_zones": {
+          "n": 20,
+          "successes": 10,
+          "rate": 0.5,
+          "ci_low": 0.2992949144298199,
+          "ci_high": 0.7007050855701801
+        },
+        "success_new_zones": {
+          "n": 20,
+          "successes": 4,
+          "rate": 0.2,
+          "ci_low": 0.0806563532712,
+          "ci_high": 0.41602172202575993
+        }
+      }
+    ],
+    "human_data": {
+      "mediapipe": {
+        "clips": 209,
+        "usable": 200,
+        "mean_dropout": 0.1374488567522854,
+        "mean_unreachable": 0.006995006823666477,
+        "mean_duration_s": 3.8058333333333336,
+        "position_rmse_mm": 5.014802667463225,
+        "aperture_rmse_mm": 5.032558560774166
+      }
+    },
+    "tracker_noise_assumed": {
+      "perfect": {
+        "pixel_sigma": 0.0,
+        "dropout": 0.0,
+        "position_sigma": 0.0,
+        "aperture_sigma": 0.0,
+        "yaw_sigma": 0.0
+      },
+      "mediapipe": {
+        "pixel_sigma": 3.0,
+        "dropout": 0.05,
+        "position_sigma": 0.0,
+        "aperture_sigma": 0.0,
+        "yaw_sigma": 0.0
+      },
+      "hamer": {
+        "pixel_sigma": 1.5,
+        "dropout": 0.03,
+        "position_sigma": 0.0,
+        "aperture_sigma": 0.0,
+        "yaw_sigma": 0.0
+      },
+      "tool": {
+        "pixel_sigma": 0.0,
+        "dropout": 0.02,
+        "position_sigma": 0.001,
+        "aperture_sigma": 0.0005,
+        "yaw_sigma": 0.02
+      }
+    },
+    "robot_demo_zones": [
+      0,
+      3
+    ],
+    "new_zones": [
+      1,
+      2
+    ]
+  },
+  "runtime_s": 3131.0,
+  "versions": {
+    "python": "3.13.18",
+    "torch": "2.16.0+cpu",
+    "numpy": "2.6.0"
+  }
+}

@@ -1,0 +1,1 @@
+{"steps": 180, "success": true, "takeovers": [], "requests": [], "human_s": 0.0, "timed_out_waiting": false, "first_failure_step": null, "info": {"success": true, "done": true, "t": 180, "zone": 3, "object": "post", "stages": {"grasp": true, "transport": true, "release": true}, "failure_step": "", "events": [], "held": false}, "plan_steps": [], "scores": {}, "alarm_value": []}

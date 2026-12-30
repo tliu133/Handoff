@@ -137,7 +137,18 @@ Simulation, policy from 25 scripted demos. Thresholds from 42 successful calibra
 ### Co-training: how much does video help
 
 <!-- BEGIN:cotrain_amount -->
-_Not run yet._
+| Training data | Positions covered by robot demos | Positions only in hand clips | All |
+|---|---|---|---|
+| 10 robot demos | 9/20 (26-66%) | 10/20 (30-70%) | 19/40 (33-63%) |
+| 10 robot demos + 200 hand clips | 9/20 (26-66%) | 6/20 (15-52%) | 15/40 (24-53%) |
+| 25 robot demos | 11/20 (34-74%) | 11/20 (34-74%) | 22/40 (40-69%) |
+| 25 robot demos + 200 hand clips | 11/20 (34-74%) | 13/20 (43-82%) | 24/40 (45-74%) |
+| 50 robot demos | 14/20 (48-85%) | 15/20 (53-89%) | 29/40 (57-84%) |
+| 50 robot demos + 200 hand clips | 14/20 (48-85%) | 16/20 (58-92%) | 30/40 (60-86%) |
+| 10 robot demos + 200 hand clips, no embodiment-specific layers | 10/20 (30-70%) | 4/20 (8-42%) | 14/40 (22-50%) |
+| real robot | TBD (needs the robot, see HW_TODO.md) |  |  |
+
+Simulation with synthetic hand clips (animated hand keypoints seen by the two simulated cameras). 20 evaluation episodes per group and seed, seeds [0], 4000 training steps each. Robot demos cover start zones [0, 3], hand clips cover all four.
 <!-- END:cotrain_amount -->
 
 ### Co-training: tracking method
