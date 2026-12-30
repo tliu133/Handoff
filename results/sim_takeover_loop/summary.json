@@ -1,0 +1,197 @@
+{
+  "experiment": "sim_takeover_loop",
+  "setting": "simulation (MuJoCo, CPU)",
+  "config": {
+    "task": "place_in_bowl",
+    "n_demos": 10,
+    "train_steps": 3000,
+    "rounds": 3,
+    "episodes_per_round": 20,
+    "eval_episodes": 40,
+    "alpha": 0.1,
+    "score": "combined",
+    "handback": "recover",
+    "control_arm": true,
+    "seed": 0
+  },
+  "results": {
+    "rounds": [
+      {
+        "round": 0,
+        "train_episodes": 10,
+        "takeover_data_s": 0.0,
+        "autonomous": {
+          "n": 40,
+          "successes": 25,
+          "rate": 0.625,
+          "ci_low": 0.47032160054531913,
+          "ci_high": 0.7577722646420829
+        },
+        "failures_by_stage": {
+          "grasp": 8,
+          "transport": 6,
+          "release": 1
+        },
+        "threshold": 2.812037559219527,
+        "calibration_runs": 25,
+        "calibration_source": "successful runs",
+        "shared_control": {
+          "episodes": 20,
+          "successes": 16,
+          "takeovers": 5,
+          "robot_requests": 6,
+          "human_s": 26.666666666666664,
+          "labelled_s": 18.733333333333334,
+          "autonomous_successes": 15,
+          "takeovers_per_episode": 0.25,
+          "success": {
+            "n": 20,
+            "successes": 16,
+            "rate": 0.8,
+            "ci_low": 0.5839782779742401,
+            "ci_high": 0.9193436467288
+          }
+        }
+      },
+      {
+        "round": 1,
+        "train_episodes": 13,
+        "takeover_data_s": 11.333333333333334,
+        "autonomous": {
+          "n": 40,
+          "successes": 29,
+          "rate": 0.725,
+          "ci_low": 0.5716474916687543,
+          "ci_high": 0.8389214656685692
+        },
+        "failures_by_stage": {
+          "transport": 7,
+          "grasp": 4
+        },
+        "threshold": 2.35728051969204,
+        "calibration_runs": 29,
+        "calibration_source": "successful runs",
+        "shared_control": {
+          "episodes": 20,
+          "successes": 17,
+          "takeovers": 9,
+          "robot_requests": 10,
+          "human_s": 53.8,
+          "labelled_s": 39.93333333333334,
+          "autonomous_successes": 13,
+          "takeovers_per_episode": 0.45,
+          "success": {
+            "n": 20,
+            "successes": 17,
+            "rate": 0.85,
+            "ci_low": 0.6395767041130426,
+            "ci_high": 0.9476322080405041
+          }
+        }
+      },
+      {
+        "round": 2,
+        "train_episodes": 20,
+        "takeover_data_s": 51.266666666666666,
+        "autonomous": {
+          "n": 40,
+          "successes": 24,
+          "rate": 0.6,
+          "ci_low": 0.445956198273935,
+          "ci_high": 0.7365188938759863
+        },
+        "failures_by_stage": {
+          "grasp": 9,
+          "transport": 7
+        },
+        "threshold": 3.5570093519857156,
+        "calibration_runs": 24,
+        "calibration_source": "successful runs",
+        "shared_control": {
+          "episodes": 20,
+          "successes": 13,
+          "takeovers": 5,
+          "robot_requests": 5,
+          "human_s": 28.1,
+          "labelled_s": 21.2,
+          "autonomous_successes": 11,
+          "takeovers_per_episode": 0.25,
+          "success": {
+            "n": 20,
+            "successes": 13,
+            "rate": 0.65,
+            "ci_low": 0.43285051021946463,
+            "ci_high": 0.8188104521320554
+          }
+        }
+      },
+      {
+        "round": 3,
+        "train_episodes": 22,
+        "takeover_data_s": 58.666666666666664,
+        "autonomous": {
+          "n": 40,
+          "successes": 26,
+          "rate": 0.65,
+          "ci_low": 0.4950559699353738,
+          "ci_high": 0.7786566682895086
+        },
+        "failures_by_stage": {
+          "transport": 5,
+          "release": 1,
+          "grasp": 8
+        }
+      }
+    ],
+    "control": [
+      {
+        "round": 1,
+        "train_episodes": 13,
+        "added_demos": 3,
+        "added_demo_s": 19.666666666666668,
+        "budget_s": 26.666666666666664,
+        "autonomous": {
+          "n": 40,
+          "successes": 26,
+          "rate": 0.65,
+          "ci_low": 0.4950559699353738,
+          "ci_high": 0.7786566682895086
+        }
+      },
+      {
+        "round": 2,
+        "train_episodes": 20,
+        "added_demos": 7,
+        "added_demo_s": 51.2,
+        "budget_s": 53.8,
+        "autonomous": {
+          "n": 40,
+          "successes": 27,
+          "rate": 0.675,
+          "ci_low": 0.52017458088898,
+          "ci_high": 0.7991568303733828
+        }
+      },
+      {
+        "round": 3,
+        "train_episodes": 24,
+        "added_demos": 4,
+        "added_demo_s": 26.3,
+        "budget_s": 28.1,
+        "autonomous": {
+          "n": 40,
+          "successes": 29,
+          "rate": 0.725,
+          "ci_low": 0.5716474916687543,
+          "ci_high": 0.8389214656685692
+        }
+      }
+    ]
+  },
+  "runtime_s": 1800.9,
+  "versions": {
+    "python": "3.13.18",
+    "torch": "2.16.0+cpu",
+    "numpy": "2.6.0"
+  }
+}

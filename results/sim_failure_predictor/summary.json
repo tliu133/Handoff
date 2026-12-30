@@ -1,0 +1,124 @@
+{
+  "experiment": "sim_failure_predictor",
+  "setting": "simulation (MuJoCo, CPU)",
+  "config": {
+    "n_demos": 25,
+    "train_steps": 3000,
+    "calibration_runs": 40,
+    "episodes_per_round": 40,
+    "test_runs": 60,
+    "alpha": 0.1,
+    "target_fpr": 0.1,
+    "lead_s": 2.0,
+    "seed": 0
+  },
+  "results": {
+    "training_rounds": {
+      "episodes": 80,
+      "robot_requests": 22,
+      "unasked_takeovers": 35,
+      "takeovers_with_driving": 29,
+      "success_with_help": {
+        "n": 80,
+        "successes": 65,
+        "rate": 0.8125,
+        "ci_low": 0.7134147429619243,
+        "ci_high": 0.8829479218727162
+      },
+      "predictor": {
+        "examples": 2171,
+        "positives": 208,
+        "final_loss": 0.15584193170070648
+      }
+    },
+    "test": {
+      "policy_success": {
+        "n": 60,
+        "successes": 37,
+        "rate": 0.6166666666666667,
+        "ci_low": 0.4901736454040315,
+        "ci_high": 0.7291191041511176
+      },
+      "target_fpr": 0.1,
+      "note": "thresholds are set on the test runs' own successes so that all detectors share one false-alarm rate"
+    },
+    "detectors": [
+      {
+        "score": "spread",
+        "threshold": 2.749820581922061,
+        "auroc": 0.27497062279670975,
+        "n_failed": 23,
+        "n_success": 37,
+        "detected": 3,
+        "detected_early": 0,
+        "false_alarm": 3,
+        "tpr": 0.13043478260869565,
+        "tpr_early": 0.0,
+        "fpr": 0.08108108108108109,
+        "lead_s": -7.2444444444444445
+      },
+      {
+        "score": "embed",
+        "threshold": 2.5881768847249456,
+        "auroc": 1.0,
+        "n_failed": 23,
+        "n_success": 37,
+        "detected": 23,
+        "detected_early": 13,
+        "false_alarm": 3,
+        "tpr": 1.0,
+        "tpr_early": 0.5652173913043478,
+        "fpr": 0.08108108108108109,
+        "lead_s": 3.9347826086956514
+      },
+      {
+        "score": "consistency",
+        "threshold": 4.765678111171382,
+        "auroc": 0.700352526439483,
+        "n_failed": 23,
+        "n_success": 37,
+        "detected": 4,
+        "detected_early": 1,
+        "false_alarm": 3,
+        "tpr": 0.17391304347826086,
+        "tpr_early": 0.043478260869565216,
+        "fpr": 0.08108108108108109,
+        "lead_s": -0.8250000000000001
+      },
+      {
+        "score": "combined",
+        "threshold": 2.0988273665301183,
+        "auroc": 0.9670975323149236,
+        "n_failed": 23,
+        "n_success": 37,
+        "detected": 21,
+        "detected_early": 8,
+        "false_alarm": 3,
+        "tpr": 0.9130434782608695,
+        "tpr_early": 0.34782608695652173,
+        "fpr": 0.08108108108108109,
+        "lead_s": 0.696825396825397
+      },
+      {
+        "score": "learned from takeovers",
+        "threshold": 4.912962436676025,
+        "auroc": 0.8413631022326674,
+        "n_failed": 23,
+        "n_success": 37,
+        "detected": 15,
+        "detected_early": 5,
+        "false_alarm": 3,
+        "tpr": 0.6521739130434783,
+        "tpr_early": 0.21739130434782608,
+        "fpr": 0.08108108108108109,
+        "lead_s": -0.5688888888888888
+      }
+    ]
+  },
+  "runtime_s": 127.3,
+  "versions": {
+    "python": "3.13.18",
+    "torch": "2.16.0+cpu",
+    "numpy": "2.6.0"
+  }
+}

@@ -108,8 +108,22 @@ Does retraining on takeover segments improve the policy, and how does that compa
 the same human time on additional full demonstrations?
 
 <!-- BEGIN:takeover_loop -->
-_Not run yet._
+| Round | Success alone, takeover data | Takeover data so far | Success alone, extra demos | Extra demos so far | Takeovers per episode | Human time in round | Success with help |
+|---|---|---|---|---|---|---|---|
+| 0 | 25/40 (47-76%) | 0 s | - | - | 0.25 | 27 s | 16/20 (58-92%) |
+| 1 | 29/40 (57-84%) | 11 s | 26/40 (50-78%) | 20 s | 0.45 | 54 s | 17/20 (64-95%) |
+| 2 | 24/40 (45-74%) | 51 s | 27/40 (52-80%) | 71 s | 0.25 | 28 s | 13/20 (43-82%) |
+| 3 | 26/40 (50-78%) | 59 s | 29/40 (57-84%) | 97 s | - | - | - |
+
+Simulation, place_in_bowl, 10 scripted demos to start, 20 shared-control episodes per round with a scripted operator, 40 evaluation episodes per policy (same scenes for every policy). Success counts with 95% Wilson intervals.
 <!-- END:takeover_loop -->
+
+What this shows: in this simulation, retraining on takeover segments did not make the policy
+measurably better; the intervals of all rounds overlap, and the same holds for the control arm.
+The takeover segments here are short recoveries by a scripted expert from states the policy got
+itself into, a few tens of seconds in total, so this run is mostly a check that the loop
+(alarm, stop, hand-over, hand-back, retrain, recalibrate) works and does not harm the policy.
+It did harm the policy in an earlier version, see the note on takeover data below.
 
 ![takeover loop](results/sim_takeover_loop/takeover_loop.png)
 
@@ -132,6 +146,14 @@ Which score notices a failing episode, and how early?
 Simulation, policy from 25 scripted demos. Thresholds from 42 successful calibration runs at a tolerated false-alarm rate of 5%. Test: 40 runs with training objects (policy success 28/40 (55-82%)) and 20 with unseen objects (5/20 (11-47%)). Lead time is failure time minus alarm time, averaged over detected failures; negative means the alarm came after the failure was already visible in the simulator state.
 <!-- END:failure_detection -->
 
+What this shows: with object positions as policy input, the embedding distance alone separates
+failed from successful runs almost perfectly, because a knocked-over or dropped object puts the
+observation far from anything in the demonstrations. That is a property of this state-based
+setup and will be much less clean with images. The spread of sampled actions carries no signal
+here (the policy is confidently wrong), and plan consistency fires rarely. Half of the detected
+failures are flagged only after the simulator already counts them as failed, so "detection"
+here is mostly quick recognition, not prediction.
+
 ![failure detection](results/sim_failure_detection/detection.png)
 
 ### Co-training: how much does video help
@@ -151,17 +173,75 @@ Simulation, policy from 25 scripted demos. Thresholds from 42 successful calibra
 Simulation with synthetic hand clips (animated hand keypoints seen by the two simulated cameras). 20 evaluation episodes per group and seed, seeds [0], 4000 training steps each. Robot demos cover start zones [0, 3], hand clips cover all four.
 <!-- END:cotrain_amount -->
 
+What this shows: no benefit from the hand clips in this simulation. Two reasons make this setup
+a weak test of the idea. The state-based policy sees the object position relative to the gripper
+and already works about as well on start positions it has no robot demos for, so there is no
+coverage gap for the hand clips to fill. And the synthetic hand moves about twice as fast as
+the scripted robot expert and closes exactly on the object centre, a gap the separate
+input/output layers have to absorb. The row without embodiment-specific layers is the lowest,
+but by a margin well inside the noise. The real test needs images and real clips.
+
 ### Co-training: tracking method
 
 <!-- BEGIN:cotrain_tracking -->
-_Not run yet._
+| Training data | Positions covered by robot demos | Positions only in hand clips | All |
+|---|---|---|---|
+| 10 robot demos | 9/20 (26-66%) | 10/20 (30-70%) | 19/40 (33-63%) |
+| 10 robot demos + 100 clips, mediapipe tracking | 12/20 (39-78%) | 7/20 (18-57%) | 19/40 (33-63%) |
+| 10 robot demos + 100 clips, hamer tracking | 6/20 (15-52%) | 6/20 (15-52%) | 12/40 (18-45%) |
+| 10 robot demos + 100 clips, tool tracking | 9/20 (26-66%) | 7/20 (18-57%) | 16/40 (26-55%) |
+| 10 robot demos + 100 clips, perfect tracking | 9/20 (26-66%) | 4/20 (8-42%) | 13/40 (20-48%) |
+| real robot | TBD (needs the robot, see HW_TODO.md) |  |  |
+
+Simulation with synthetic hand clips (animated hand keypoints seen by the two simulated cameras). 20 evaluation episodes per group and seed, seeds [0], 4000 training steps each. Robot demos cover start zones [0, 3], hand clips cover all four.
+
+| Tracker (simulated noise) | Usable clips | Frames lost | Position error |
+|---|---|---|---|
+| mediapipe | 100/104 | 13.5% | 5.0 mm |
+| hamer | 100/103 | 9.9% | 2.5 mm |
+| tool | 100/100 | 2.0% | 1.7 mm |
+| perfect | 100/103 | 4.2% | 0.0 mm |
+| real cameras | TBD (needs the robot, see HW_TODO.md) |  |  |
+
+The tracker noise levels are assumptions (`handoff/sim/human.py`), not measurements of MediaPipe, HaMeR or the marker gripper. This table shows how sensitive co-training is to tracking noise of that size, nothing more.
 <!-- END:cotrain_tracking -->
+
+What this shows: adding clips did not help at any of the assumed noise levels, and cleaner
+tracking was not better than noisier tracking. With the caveats from the previous section this
+says little about the trackers; the real comparison is the nine-point test and the clip
+statistics in HW_TODO.md.
 
 ### Failure predictor trained on takeovers
 
 <!-- BEGIN:failure_predictor -->
-_Not run yet._
+| Score | Failures flagged | Flagged before the failure | False alarms | Mean lead time | AUROC |
+|---|---|---|---|---|---|
+| `spread` | 3/23 | 0/23 | 3/37 | -7.2 s | 0.27 |
+| `embed` | 23/23 | 13/23 | 3/37 | +3.9 s | 1.00 |
+| `consistency` | 4/23 | 1/23 | 3/37 | -0.8 s | 0.70 |
+| `combined` | 21/23 | 8/23 | 3/37 | +0.7 s | 0.97 |
+| learned from takeovers | 15/23 | 5/23 | 3/37 | -0.6 s | 0.84 |
+| real robot | TBD (needs the robot, see HW_TODO.md) |  |  |  |  |
+
+Simulation. The predictor was trained on 80 shared-control episodes (29 takeovers in which the scripted operator actually drove, 208 positive planning steps) and tested on 60 unseen runs. All thresholds are set for a false-alarm rate of 10% on the test runs' successes, so the columns compare detectors at equal false alarms.
 <!-- END:failure_predictor -->
+
+What this shows: the predictor trained on takeover moments does better than chance but worse
+than the plain embedding distance it gets as part of its input, trained on only a few dozen
+takeovers.
+
+### A note on takeover data
+
+The first version of the takeover experiment made the policy much worse: after one round of
+retraining it hardly succeeded at all. Two causes, both fixed and covered by tests:
+
+- The scripted operator kept "reaching" for an object that had been knocked out of the
+  workspace, and the poses it asked for (far outside the arm's reach) were recorded as actions. A few such
+  samples stretch the min-max action normalisation and ruin everything else. A real leader arm
+  cannot produce such poses, but the general point stands: check the range of takeover actions
+  before retraining.
+- Action chunks that start near the end of a takeover ran past the hand-back and picked up
+  whatever happened afterwards as targets. Steps after the hand-back now get zero loss weight.
 
 ## Real setup
 
