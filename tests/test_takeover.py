@@ -1,6 +1,12 @@
+import json
+import subprocess
+import sys
+from pathlib import Path
+
 import numpy as np
 import pytest
 
+from handoff.data.episode import save_episodes
 from handoff.hardware.interface import NullIO
 from handoff.monitor.monitor import Monitor
 from handoff.policy.policy import PolicyConfig, PolicyRunner
@@ -9,8 +15,13 @@ from handoff.sim.demos import record_robot_demos
 from handoff.sim.env import SO101Env
 from handoff.sim.operator import ScriptedOperator
 from handoff.sim.robot import SimRobot
+from handoff.sim.runs import run_batch
+from handoff.takeover.dagger import Aggregate, calibrate_monitor, equal_time_demos, round_stats
+from handoff.takeover.predictor import FailurePredictor, PredictorConfig, plan_examples, real_takeover_steps
 from handoff.takeover.session import run_episode
 from handoff.takeover.state_machine import Mode, TakeoverConfig, TakeoverStateMachine
+
+ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_robot_asks_person_takes_over_and_returns():
@@ -152,3 +163,76 @@ def test_watching_operator_steps_in_after_a_failure(trained):
         step, who = log.takeover_steps[0]
         assert who == "human" and step > log.first_failure_step()
     assert np.mean([log.success for log in stepped_in]) >= 0.5
+
+
+@pytest.mark.slow
+def test_takeover_data_round_and_failure_predictor(trained):
+    policy, episodes = trained
+    env = SO101Env()
+    operator = ScriptedOperator(env, np.random.default_rng(1), watch=True)
+    shadow = run_batch(env, policy, 6, seed=200, monitor=Monitor.for_policy(policy, episodes), shadow=True)
+    monitor = calibrate_monitor(policy, episodes, shadow, alpha=0.2)
+    assert monitor.calibrated and np.isfinite(monitor.threshold) and monitor.calibration_source
+
+    logs = run_batch(env, policy, 8, seed=300, monitor=monitor, operator=operator)
+    stats = round_stats(logs)
+    assert stats.episodes == 8 and stats.takeovers >= 1
+    assert stats.labelled_s <= stats.human_s + 1e-6
+
+    aggregate = Aggregate(base=episodes)
+    new = aggregate.add_round(logs)
+    assert new and all(ep.source == "takeover" and 0 < ep.mask.sum() < len(ep) for ep in new)
+    assert aggregate.takeover_s == pytest.approx(stats.labelled_s, abs=1e-3)
+    assert len(aggregate.episodes) == len(episodes) + len(new)
+
+    control = equal_time_demos(episodes, aggregate.takeover_s)
+    assert sum(ep.duration_s for ep in control) <= aggregate.takeover_s
+
+    predictor = FailurePredictor(PredictorConfig(epochs=100)).fit(logs)
+    assert predictor.stats["positives"] > 0
+    with_takeover = next(log for log in logs if real_takeover_steps(log))
+    x, y = plan_examples(with_takeover)
+    assert y.sum() >= 1 and len(predictor.series(with_takeover)) == len(x)
+    # the trained predictor is usable as one more score of the monitor
+    learned = Monitor.for_policy(policy, episodes, extra={"learned": predictor}, score="learned")
+    assert "learned" in learned.names
+    learned.calibrate(
+        [log.raw_series() for log in run_batch(env, policy, 3, seed=400, monitor=learned, shadow=True)], alpha=0.5
+    )
+    assert np.isfinite(learned.threshold)
+
+
+@pytest.mark.slow
+def test_run_takeover_script_in_simulation(trained, tmp_path):
+    policy, episodes = trained
+    policy.save(tmp_path / "policy.pt")
+    save_episodes(episodes, tmp_path / "demos")
+    base = [sys.executable, "scripts/run_takeover.py", "--sim", "--policy", str(tmp_path / "policy.pt")]
+    base += ["--demos", str(tmp_path / "demos")]
+    out = subprocess.run(
+        [*base, "--out", str(tmp_path / "shadow"), "--episodes", "4", "--shadow", "--calibrate", "--alpha", "0.3"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+    )
+    assert out.returncode == 0, out.stderr
+    summary = json.loads((tmp_path / "shadow" / "summary.json").read_text())
+    assert summary["shadow"] and summary["simulated"] and summary["takeovers"] == 0 and "threshold" in summary
+
+    out = subprocess.run(
+        [
+            *base,
+            "--out",
+            str(tmp_path / "round1"),
+            "--episodes",
+            "3",
+            "--monitor",
+            str(tmp_path / "shadow/monitor.json"),
+        ],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+    )
+    assert out.returncode == 0, out.stderr
+    summary = json.loads((tmp_path / "round1" / "summary.json").read_text())
+    assert summary["episodes"] == 3 and len(list((tmp_path / "round1").glob("log_*.json"))) == 3
