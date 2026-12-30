@@ -159,7 +159,7 @@ def convert(
         source=traj.source,
         task=task,
         fps=cfg.rate_hz,
-        meta={**(meta or {}), "dropout": report.dropout, "unreachable": report.unreachable},
+        meta={**(meta or {}), "dropout": report.dropout, "unreachable": report.unreachable, "t0": float(grid[0])},
     )
     return episode, report
 

@@ -14,11 +14,30 @@ import json
 from dataclasses import asdict
 from pathlib import Path
 
+import numpy as np
+
 from handoff.calib.cameras import load_cameras
+from handoff.hardware.so101 import image_settings, load_config
 from handoff.human_video.clips import Clip, make_tracker, track
+from handoff.human_video.masking import policy_image
 from handoff.human_video.to_dataset import ClipReport, ConversionConfig, convert, session_summary
 from handoff.sim.kinematics import TASK_PITCH, EEController
 from handoff.sim.scene import SceneParams, build_model
+
+
+def attach_images(episode, clip: Clip, cams, size, radius: float) -> None:
+    """Frames for every step of the episode, masked around the hand like the robot's are around the gripper."""
+    times = episode.meta["t0"] + np.arange(len(episode)) / episode.fps
+    wanted = np.abs(clip.t[None, :] - times[:, None]).argmin(axis=1)
+    needed = set(wanted.tolist())
+    frames: dict[int, list[np.ndarray]] = {}
+    for i, views in enumerate(clip.frames()):
+        if i in needed:
+            frames[i] = views
+    for c, name in enumerate(clip.cameras):
+        episode.images[name] = np.stack(
+            [policy_image(frames[i][c], size, cams[c], episode.ee[k, :3], radius) for k, i in enumerate(wanted)]
+        )
 
 
 def main() -> None:
@@ -28,6 +47,8 @@ def main() -> None:
     ap.add_argument("--cameras", type=Path, default=Path("configs/cameras.yaml"))
     ap.add_argument("--task", default="place_in_bowl", choices=list(TASK_PITCH))
     ap.add_argument("--out", type=Path, default=None)
+    ap.add_argument("--images", action="store_true", help="store policy images (see policy_image in the robot config)")
+    ap.add_argument("--config", type=Path, default=Path("configs/robot.yaml"))
     args = ap.parse_args()
 
     out = args.out or Path("data/human") / f"{args.session.name}_{args.tracker}"
@@ -36,6 +57,7 @@ def main() -> None:
     cfg = ConversionConfig()
     source = "tool" if args.tracker == "tool" else "hand"
 
+    size, radius, _ = image_settings(load_config(args.config), args.cameras) if args.images else (None, 0.0, {})
     reports: list[ClipReport] = []
     names, wall, kept = [], [], 0
     for clip_dir in sorted(args.session.glob("clip_*")):
@@ -48,6 +70,8 @@ def main() -> None:
         if clip.wall_s is not None:
             wall.append(clip.wall_s)
         if episode is not None:
+            if size is not None:
+                attach_images(episode, clip, cams, size, radius)
             episode.save(out / f"ep_{kept:04d}.npz")
             kept += 1
         print(f"{clip_dir.name}: {'ok' if report.accepted else '; '.join(report.reasons)}")

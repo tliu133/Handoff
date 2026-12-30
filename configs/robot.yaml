@@ -26,3 +26,10 @@ cameras:
     width: 640
     height: 480
     fps: 30
+
+# what the policy sees: frames are shrunk to this size, and a grey disc of this radius hides the
+# gripper (and the hand in human clips). Needs configs/cameras.yaml; set mask_radius_m to 0 to disable.
+policy_image:
+  width: 160
+  height: 120
+  mask_radius_m: 0.09

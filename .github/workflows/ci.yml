@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  MUJOCO_GL: egl
+  PIP_EXTRA_INDEX_URL: https://download.pytorch.org/whl/cpu
+
+jobs:
+  lint:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install ruff==0.17.8
+      - run: ruff check .
+      - run: ruff format --check .
+
+  unit-tests:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: sudo apt-get update && sudo apt-get install -y libegl1 libgles2 libosmesa6
+      - run: pip install -e ".[dev]"
+      - run: pytest -m "not slow" -q
+
+  sim-tests:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: sudo apt-get update && sudo apt-get install -y libegl1 libgles2 libosmesa6
+      - run: pip install -e ".[dev]"
+      - name: Takeover loop, end to end
+        run: pytest -m slow -q
+      - name: Experiment scripts (reduced size)
+        run: |
+          python -m handoff.experiments.takeover_loop --smoke --results /tmp/results --cache /tmp/cache
+          python -m handoff.experiments.failure_detection --smoke --results /tmp/results --cache /tmp/cache
+          python -m handoff.experiments.failure_predictor --smoke --results /tmp/results --cache /tmp/cache
+          python -m handoff.experiments.cotrain --study amount --smoke --results /tmp/results --cache /tmp/cache
+          python -m handoff.experiments.cotrain --study tracking --smoke --results /tmp/results --cache /tmp/cache
+
+  firmware:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/setup-arduino-cli@v2
+      - run: arduino-cli core update-index && arduino-cli core install arduino:avr
+      - run: arduino-cli compile --fqbn arduino:avr:nano --warnings all firmware/takeover_box

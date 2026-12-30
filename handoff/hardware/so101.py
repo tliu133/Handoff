@@ -13,7 +13,9 @@ from typing import Any
 import numpy as np
 import yaml
 
+from handoff.calib.cameras import CameraModel, load_cameras
 from handoff.hardware.interface import SignalIO
+from handoff.human_video.masking import policy_image
 from handoff.sim.kinematics import TASK_PITCH, EEController
 from handoff.sim.scene import SceneParams, build_model
 from handoff.sim.units import FEATURE_NAMES
@@ -25,6 +27,22 @@ def load_config(path: Path | str = DEFAULT_CONFIG) -> dict[str, Any]:
     return yaml.safe_load(Path(path).read_text())
 
 
+def image_settings(
+    cfg: dict[str, Any], cameras_yaml: Path | str
+) -> tuple[tuple[int, int] | None, float, dict[str, CameraModel]]:
+    """(size, mask radius, camera models) for policy images; the models are empty without a calibration."""
+    spec = cfg.get("policy_image")
+    if not spec:
+        return None, 0.0, {}
+    radius = float(spec.get("mask_radius_m", 0.0))
+    models: dict[str, CameraModel] = {}
+    if radius > 0:
+        if not Path(cameras_yaml).exists():
+            raise FileNotFoundError(f"{cameras_yaml} is needed to mask the gripper; calibrate the cameras first")
+        models = load_cameras(cameras_yaml, tuple(cfg.get("cameras", {})))
+    return (int(spec["width"]), int(spec["height"])), radius, models
+
+
 def _controller(task: str) -> EEController:
     """The same kinematic model as in simulation; only used for FK / IK, never stepped."""
     return EEController(build_model(SceneParams(task=task)), pitch=TASK_PITCH[task])
@@ -33,8 +51,14 @@ def _controller(task: str) -> EEController:
 class SO101Robot:
     """Follower arm plus cameras behind the :class:`handoff.hardware.interface.Robot` interface."""
 
-    def __init__(self, config: dict[str, Any] | Path | str = DEFAULT_CONFIG, task: str = "place_in_bowl"):
+    def __init__(
+        self,
+        config: dict[str, Any] | Path | str = DEFAULT_CONFIG,
+        task: str = "place_in_bowl",
+        cameras_yaml: Path | str = DEFAULT_CONFIG.parent / "cameras.yaml",
+    ):
         self.cfg = config if isinstance(config, dict) else load_config(config)
+        self._image_size, self._mask_radius, self._cam_models = image_settings(self.cfg, cameras_yaml)
         self.fps = float(self.cfg["control"]["fps"])
         self.task = task
         self.controller = _controller(task)
@@ -64,10 +88,19 @@ class SO101Robot:
         raw = self._robot.get_observation()
         joints = np.array([raw[k] for k in FEATURE_NAMES], dtype=np.float32)
         obs: dict[str, Any] = {"joints": joints, "ee": self.controller.ee_state(joints).astype(np.float32)}
-        images = {name: np.asarray(raw[name]) for name in self.cfg.get("cameras", {}) if name in raw}
+        images = {
+            name: self._prepare(name, np.asarray(raw[name]), obs["ee"][:3])
+            for name in self.cfg.get("cameras", {})
+            if name in raw
+        }
         if images:
             obs["images"] = images
         return obs
+
+    def _prepare(self, name: str, image: np.ndarray, tcp: np.ndarray) -> np.ndarray:
+        if self._image_size is None:
+            return image
+        return policy_image(image, self._image_size, self._cam_models.get(name), tcp, self._mask_radius)
 
     def observe(self) -> dict[str, Any]:
         if self._obs is None:

@@ -95,6 +95,7 @@ def main() -> None:
     ap.add_argument("--sim", action="store_true")
     ap.add_argument("--config", type=Path, default=Path("configs/robot.yaml"))
     ap.add_argument("--max-seconds", type=float, default=40.0)
+    ap.add_argument("--n-samples", type=int, default=8, help="action samples per plan used for the spread score")
     ap.add_argument("--seed", type=int, default=0)
     args = ap.parse_args()
     if not args.shadow and args.monitor is None:
@@ -107,7 +108,7 @@ def main() -> None:
         monitor.load_state(args.monitor)
 
     robot, operator, io, reset, done_fn, max_steps, close = (sim_setup if args.sim else real_setup)(args)
-    runner = PolicyRunner(policy, n_samples=8, seed=args.seed)
+    runner = PolicyRunner(policy, n_samples=args.n_samples, seed=args.seed)
     sm = TakeoverStateMachine(TakeoverConfig(fps=robot.fps))
     args.out.mkdir(parents=True, exist_ok=True)
     logs: list[EpisodeLog] = []

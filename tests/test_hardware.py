@@ -185,3 +185,80 @@ def test_replay_in_sim_script(tmp_path):
     summary = json.loads(out.stdout)
     assert summary["episodes"] == 2 and summary["with_ik_failures"] == 0
     assert summary["mean_following_error_mm"] < 15
+
+
+def test_mask_covers_the_end_effector_in_both_views():
+    from handoff.human_video.masking import GREY, disc_in_image, policy_image
+    from handoff.sim.human import sim_cameras
+
+    cams = sim_cameras(image_size=(640, 480))
+    tcp = np.array([0.22, 0.03, 0.06])
+    rng = np.random.default_rng(0)
+    for cam in cams:
+        image = rng.integers(0, 255, (480, 640, 3), dtype=np.uint8)
+        (u, v), r = disc_in_image(cam, tcp, 0.09)
+        assert 0 <= u < 640 and 0 <= v < 480 and 20 < r < 300
+        small = policy_image(image, (160, 120), cam, tcp, 0.09)
+        assert small.shape == (120, 160, 3)
+        assert np.abs(small[v // 4, u // 4].astype(int) - GREY[0]).max() <= 2
+    assert disc_in_image(cams[0], np.full(3, np.nan), 0.09) is None
+
+
+def test_image_settings_require_a_calibration_only_when_masking(tmp_path):
+    import pytest
+
+    from handoff.hardware.so101 import image_settings
+
+    cfg = load_config()
+    with pytest.raises(FileNotFoundError):
+        image_settings(cfg, tmp_path / "cameras.yaml")
+    cfg["policy_image"]["mask_radius_m"] = 0
+    size, radius, models = image_settings(cfg, tmp_path / "cameras.yaml")
+    assert size == (160, 120) and radius == 0 and models == {}
+
+
+def test_process_clips_script_with_the_marker_gripper(tmp_path):
+    """A rendered clip of the handheld gripper moving over the table becomes one human episode with images."""
+    import cv2
+    import yaml
+    from test_human_video import _tool_images
+
+    from handoff.data.episode import load_episodes
+    from handoff.human_video.tool_track import ToolModel
+    from handoff.sim.human import sim_cameras
+
+    cams = sim_cameras(image_size=(1280, 960))
+    (tmp_path / "cameras.yaml").write_text(yaml.safe_dump({c.name: c.to_dict() for c in cams}))
+    model = ToolModel.from_yaml()
+    session = tmp_path / "clips" / "demo"
+    writer = ClipWriter(session / "clip_0000", tuple(c.name for c in cams), 15.0, (1280, 960))
+    orientation = (
+        cv2.Rodrigues(np.array([0.0, 0.0, 1.2]))[0]
+        @ cv2.Rodrigues(np.array([0.0, -0.5, 0.0]))[0]
+        @ cv2.Rodrigues(np.array([np.pi, 0.0, 0.0]))[0]
+    )
+    for i in range(40):
+        pose = np.eye(4)
+        pose[:3, :3] = orientation
+        pose[:3, 3] = [0.22 + 0.0015 * i, 0.02, 0.07]
+        frames = [
+            cv2.cvtColor(im, cv2.COLOR_GRAY2BGR) if im.ndim == 2 else im for im in _tool_images(cams, model, pose, 0.04)
+        ]
+        writer.add(frames, i / 15.0)
+    writer.close(wall_s=20.0)
+
+    out = subprocess.run(
+        [sys.executable, "scripts/process_clips.py", str(session), "--tracker", "tool", "--images"]
+        + ["--cameras", str(tmp_path / "cameras.yaml"), "--out", str(tmp_path / "human")],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+    )
+    assert out.returncode == 0, out.stderr
+    report = json.loads((tmp_path / "human" / "report.json").read_text())
+    assert report["summary"]["usable"] == 1, report
+    assert report["summary"]["seconds_per_usable_clip"] == 20.0
+    (episode,) = load_episodes(tmp_path / "human")
+    assert episode.embodiment == "human" and episode.source == "tool"
+    assert set(episode.images) == {"front", "front2"} and episode.images["front"].shape == (len(episode), 120, 160, 3)
+    assert abs(episode.ee[-1, 0] - episode.ee[0, 0] - 0.0015 * 39) < 0.01
