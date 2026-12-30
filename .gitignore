@@ -5,7 +5,7 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 .env
-outputs/
-data/
-build/
-dist/
+/outputs/
+/data/
+/build/
+/dist/
