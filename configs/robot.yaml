@@ -1,0 +1,28 @@
+# Ports and cameras for the real setup. Find the ports with `lerobot-find-port`.
+follower:
+  port: /dev/ttyACM0
+  id: handoff_follower
+leader:
+  port: /dev/ttyACM1
+  id: handoff_leader
+
+# takeover box (firmware/takeover_box); set to null to use the keyboard instead
+signal_io:
+  port: /dev/ttyUSB0
+
+control:
+  fps: 30
+  max_step_deg: 6.0      # per control step, per arm joint
+
+# both cameras look at the table from the front, about 40 cm apart (see calib/)
+cameras:
+  front:
+    index_or_path: 0
+    width: 640
+    height: 480
+    fps: 30
+  front2:
+    index_or_path: 2
+    width: 640
+    height: 480
+    fps: 30
