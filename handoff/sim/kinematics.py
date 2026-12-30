@@ -32,6 +32,19 @@ EE_NAMES = ("x", "y", "z", "yaw", "grip")
 YAW_LIMIT = 1.2
 
 
+PAN_AXIS_XY = np.array([0.0388353, 0.0])  # shoulder-pan axis in the base frame [m]
+
+
+def level_jaw_yaw(position: np.ndarray) -> float:
+    """World direction of the jaw-opening axis when the jaws are level with the TCP at ``position``.
+
+    The arm reaches every point in a vertical plane through the pan axis; with level jaws the
+    opening axis is perpendicular to that plane. End-effector yaw is measured from this direction.
+    """
+    radial = np.asarray(position, dtype=np.float64)[:2] - PAN_AXIS_XY
+    return float(np.arctan2(radial[1], radial[0]) + np.pi / 2)
+
+
 class Kinematics:
     """Forward and damped-least-squares inverse kinematics on a scratch ``MjData``."""
 

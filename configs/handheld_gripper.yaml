@@ -1,0 +1,16 @@
+# Marker layout of the handheld gripper (ArUco DICT_4X4_50).
+# Tool frame: origin between the jaws (TCP), x along the jaw-opening direction, z along the fingers
+# (pointing away from the hand). Lengths in metres.
+#
+# The body markers sit on a 30 mm cube printed on top of the gripper body, 80 mm behind the TCP.
+# These are the design values of the printed part; after printing, measure the centre of every
+# marker with a caliper and correct the numbers here (HW_TODO.md, step 6).
+body_markers:
+  - {id: 0, size: 0.024, center: [0.0, 0.015, -0.080], x_axis: [1, 0, 0], y_axis: [0, 0, -1]}    # face +y (up when held)
+  - {id: 1, size: 0.024, center: [0.015, 0.0, -0.080], x_axis: [0, -1, 0], y_axis: [0, 0, -1]}   # face +x
+  - {id: 2, size: 0.024, center: [-0.015, 0.0, -0.080], x_axis: [0, 1, 0], y_axis: [0, 0, -1]}   # face -x
+  - {id: 3, size: 0.024, center: [0.0, 0.0, -0.095], x_axis: [1, 0, 0], y_axis: [0, -1, 0]}      # back face (seen from above)
+jaw_markers:
+  ids: [10, 11]            # fixed jaw, moving jaw
+  size: 0.015
+  closed_distance: 0.030   # distance between the two marker centres with the jaws closed
