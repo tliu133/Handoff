@@ -1,0 +1,54 @@
+<!--
+  SO-101 follower arm, primitive-geometry model.
+
+  Kinematic tree, joint ranges, inertials and STS3215 actuator defaults are taken from the
+  official onshape-to-robot export (TheRobotStudio/SO-ARM100, Simulation/SO101/so101_new_calib.xml,
+  Apache-2.0). Meshes are replaced by capsules/boxes so the repository stays light and collision
+  checking is fast and deterministic. The gripper jaw shapes are approximations; swap in the
+  official mesh model when visual fidelity matters.
+
+  This file is a fragment: handoff/sim/scene.py splices it into a full <mujoco> document.
+-->
+<body name="base" pos="0 0 0" childclass="so101">
+  <inertial pos="0.0137179 -5.19711e-05 0.0334843" mass="0.147" fullinertia="0.000114686 0.000136117 0.000130364 -4.59787e-07 4.97151e-06 9.75275e-08"/>
+  <geom class="arm_col" type="box" pos="0.02 0 0.03" size="0.04 0.035 0.03" rgba="0.1 0.1 0.1 1"/>
+  <site name="baseframe" pos="0 0 0" size="0.003"/>
+  <body name="shoulder" pos="0.0388353 0 0.0624" quat="0 0 -1 0">
+    <joint axis="0 0 1" name="shoulder_pan" range="-1.91986 1.91986"/>
+    <inertial pos="-0.0307604 -1.66727e-05 -0.0252713" mass="0.100006" fullinertia="8.3759e-05 8.10403e-05 2.39783e-05 7.55525e-08 -1.16342e-06 1.54663e-07"/>
+    <geom class="arm_col" type="capsule" fromto="0 0 -0.005 -0.0304 0 -0.0542" size="0.022"/>
+    <body name="upper_arm" pos="-0.0303992 -0.0182778 -0.0542" quat="0.5 -0.5 -0.5 -0.5">
+      <joint axis="0 0 1" name="shoulder_lift" range="-1.74533 1.74533"/>
+      <inertial pos="-0.0898471 -0.00838224 0.0184089" mass="0.103" fullinertia="4.08002e-05 0.000147318 0.000142487 -1.97819e-05 -4.03016e-08 8.97326e-09"/>
+      <geom class="arm_col" type="capsule" fromto="0 0 0.018 -0.11257 -0.028 0.018" size="0.017"/>
+      <body name="lower_arm" pos="-0.11257 -0.028 0" quat="0.707107 0 0 0.707107">
+        <joint axis="0 0 1" name="elbow_flex" range="-1.69 1.69"/>
+        <inertial pos="-0.0980701 0.00324376 0.0182831" mass="0.104" fullinertia="2.87438e-05 0.000159844 0.00014529 7.41152e-06 1.26409e-06 -4.90188e-08"/>
+        <geom class="arm_col" type="capsule" fromto="0 0 0.018 -0.1349 0.0052 0.018" size="0.016"/>
+        <body name="wrist" pos="-0.1349 0.0052 0" quat="0.707107 0 0 -0.707107">
+          <joint axis="0 0 1" name="wrist_flex" range="-1.65806 1.65806"/>
+          <inertial pos="-0.000103312 -0.0386143 0.0281156" mass="0.079" fullinertia="3.68263e-05 2.5391e-05 2.1e-05 1.7893e-08 -5.28128e-08 3.6412e-06"/>
+          <geom class="arm_col" type="capsule" fromto="0 0 0.018 0 -0.045 0.018" size="0.016"/>
+          <body name="gripper" pos="0 -0.0611 0.0181" quat="0.0172091 -0.0172091 0.706897 0.706897">
+            <joint axis="0 0 1" name="wrist_roll" range="-2.74385 2.84121"/>
+            <inertial pos="0.000213627 0.000245138 -0.025187" mass="0.087" fullinertia="2.75087e-05 4.33657e-05 3.45059e-05 -3.35241e-07 -5.7352e-06 -5.17847e-08"/>
+            <geom class="arm_col" type="box" pos="0 0 -0.015" size="0.022 0.016 0.018" rgba="0.1 0.1 0.1 1"/>
+            <!-- fixed jaw: inner (gripping) surface at x = -0.016 -->
+            <geom class="pad" name="fixed_jaw_pad" type="box" pos="-0.021 0 -0.066" size="0.005 0.009 0.034"/>
+            <site name="gripperframe" pos="-0.0079 0 -0.0981274" size="0.003" rgba="1 0 0 1"/>
+            <!-- tool centre point between the two pads -->
+            <site name="tcp" pos="-0.0065 0 -0.085" size="0.003" rgba="0 1 0 1"/>
+            <!--ATTACHED_OBJECT-->
+            <camera name="wrist" pos="0.0 0.062 -0.005" xyaxes="1 0 0 0 0.94 0.34" fovy="75"/>
+            <body name="moving_jaw" pos="0.0202 0.0188 -0.0234" quat="0.707107 0.707107 0 0">
+              <joint axis="0 0 1" name="gripper" range="-0.174533 1.74533"/>
+              <inertial pos="-0.00157495 -0.0300244 0.0192755" mass="0.012" fullinertia="6.61427e-06 1.89032e-06 5.28738e-06 -3.19807e-07 -5.90717e-09 -1.09945e-07"/>
+              <!-- moving jaw: inner surface at gripper-frame x = -0.002 when the joint is at 0 -->
+              <geom class="pad" name="moving_jaw_pad" type="box" pos="-0.0172 -0.0425 0.0188" size="0.005 0.0325 0.009"/>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+  </body>
+</body>

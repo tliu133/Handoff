@@ -1,0 +1,44 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "handoff"
+version = "0.1.0"
+description = "Learning manipulation from hand videos, with uncertainty-triggered human takeover, on the SO-101 arm"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = [
+    "numpy",
+    "scipy",
+    "torch>=2.2",
+    "mujoco>=3.2",
+    "opencv-contrib-python-headless>=4.8",
+    "pyyaml",
+    "matplotlib",
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "ruff"]
+hands = ["mediapipe>=0.10.14"]
+robot = ["lerobot[feetech]>=0.4", "pyserial"]
+
+[tool.setuptools.packages.find]
+include = ["handoff*"]
+
+[tool.setuptools.package-data]
+"handoff.sim" = ["assets/*.xml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["slow: end-to-end tests that train small models"]
+filterwarnings = ["ignore::DeprecationWarning", "ignore::UserWarning"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "N"]
+ignore = ["E501", "N806", "N803"]
